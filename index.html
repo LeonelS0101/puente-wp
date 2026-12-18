@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111b21">
+  <title>Puente WP — PC → Celular</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">WP</span>
+        <div class="brand-text">
+          <h1 class="brand-title">Puente WP</h1>
+          <p class="brand-subtitle">PC → Celular</p>
+        </div>
+        <span id="status-badge" class="status-badge status-local">Local</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-room-pill" type="button" class="pill-btn" title="Sala actual">
+          <span id="current-room-label">Sin sala</span>
+          <span id="room-lock-icon" class="lock-icon" hidden aria-label="Sala con PIN">🔒</span>
+        </button>
+        <button id="btn-open-qr" type="button" class="btn btn-secondary">QR / Compartir</button>
+        <button id="btn-open-settings" type="button" class="btn btn-secondary">Nube</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="room-gate" class="gate-card" hidden>
+      <div class="gate-header">
+        <h2 id="gate-title">Ingresá a tu sala</h2>
+        <p id="gate-subtitle">Usá el mismo código en tu PC y en tu celular.</p>
+      </div>
+
+      <form id="room-form" class="form-stack" novalidate>
+        <div class="field">
+          <label for="input-room-code">Código de sala</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="input-room-code"
+              required
+              maxlength="32"
+              autocomplete="off"
+              autocapitalize="characters"
+              placeholder="Ej. OFICINA-42"
+            >
+            <button id="btn-generate-room" type="button" class="btn btn-secondary">Generar</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="input-room-pin">PIN de acceso (opcional)</label>
+          <input
+            type="password"
+            id="input-room-pin"
+            inputmode="numeric"
+            maxlength="12"
+            autocomplete="off"
+            placeholder="PIN opcional"
+          >
+        </div>
+
+        <p id="gate-error" class="form-error" hidden role="alert"></p>
+
+        <button id="btn-enter-room" type="submit" class="btn btn-primary btn-block">
+          Entrar a la sala
+        </button>
+      </form>
+    </section>
+
+    <section id="workspace" class="workspace" hidden>
+      <section id="composer-card" class="composer-card is-collapsed" aria-label="Nueva nota">
+        <form id="item-form" class="form-stack">
+          <input type="hidden" id="input-edit-id">
+
+          <div id="composer-extras" class="composer-meta-row" hidden>
+            <div class="field">
+              <label class="sr-only" for="input-item-title">Título breve</label>
+              <input type="text" id="input-item-title" maxlength="80" placeholder="Título (opcional)">
+            </div>
+            <div class="field">
+              <label class="sr-only" for="input-item-tags">Etiquetas</label>
+              <input type="text" id="input-item-tags" maxlength="120" placeholder="Etiquetas separadas por coma (ej. cobros, saludos)">
+            </div>
+          </div>
+
+          <div class="composer-main-row">
+            <label class="sr-only" for="input-item-text">Nota o texto</label>
+            <textarea id="input-item-text" required rows="1" placeholder="Tomar una nota o pegar texto..."></textarea>
+          </div>
+
+          <div id="composer-actions" class="composer-actions">
+            <div class="composer-left-actions">
+              <button id="btn-paste-clipboard" type="button" class="btn btn-secondary btn-sm">Pegar</button>
+              <button id="btn-toggle-extras" type="button" class="btn btn-ghost btn-sm" aria-expanded="false">+ Título / etiquetas</button>
+            </div>
+            <div class="composer-submit-group">
+              <button id="btn-cancel-edit" type="button" class="btn btn-ghost btn-sm" hidden>Cancelar</button>
+              <button id="btn-save-item" type="submit" class="btn btn-primary btn-sm">Guardar</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="toolbar" aria-label="Buscar y filtrar">
+        <div class="search-row">
+          <label class="sr-only" for="input-search">Buscar</label>
+          <input
+            type="search"
+            id="input-search"
+            placeholder="Buscar notas..."
+          >
+          <span id="items-count" class="items-count">0 notas</span>
+        </div>
+        <div id="tag-filters" class="tag-filters" role="group" aria-label="Filtrar por etiqueta"></div>
+      </section>
+
+      <section id="items-list" class="items-list" aria-live="polite"></section>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p id="empty-state-text">Todavía no hay notas en esta sala. Escribí o pegá una arriba.</p>
+      </div>
+    </section>
+  </main>
+
+  <div
+    id="modal-qr"
+    class="modal-backdrop"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-qr-title"
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-qr-title">Compartir sala</h2>
+        <button id="btn-close-qr" type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro">Escaneá este código con tu celular para abrir la misma sala al instante.</p>
+        <div id="qr-container" class="qr-container"></div>
+
+        <label id="qr-pin-option-wrap" class="checkbox-row">
+          <input type="checkbox" id="check-qr-include-pin">
+          <span>Incluir PIN en el enlace y QR (menos seguro)</span>
+        </label>
+
+        <div class="field">
+          <label for="input-share-url">Enlace directo</label>
+          <input type="text" id="input-share-url" readonly>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-copy-share-url" type="button" class="btn btn-primary">Copiar enlace</button>
+          <button id="btn-switch-room" type="button" class="btn btn-ghost">Cambiar de sala</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="modal-settings"
+    class="modal-backdrop"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-settings-title"
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-settings-title">Sincronización en la nube</h2>
+        <button id="btn-close-settings" type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="settings-form" class="form-stack">
+          <div class="field">
+            <label for="select-storage-mode">Modo de almacenamiento</label>
+            <select id="select-storage-mode">
+              <option value="local">Modo local (este navegador)</option>
+              <option value="firebase">Firebase Realtime Database (en la nube)</option>
+            </select>
+          </div>
+
+          <div id="firebase-fields" class="firebase-fields" hidden>
+            <div class="field">
+              <label for="input-firebase-url">URL de Firebase Realtime Database</label>
+              <input
+                type="url"
+                id="input-firebase-url"
+                placeholder="https://tu-proyecto-default-rtdb.firebaseio.com"
+              >
+            </div>
+
+            <div class="field">
+              <label for="input-firebase-token">Token / Auth (opcional)</label>
+              <input
+                type="password"
+                id="input-firebase-token"
+                autocomplete="off"
+                placeholder="Token / auth opcional"
+              >
+            </div>
+
+            <details class="setup-guide">
+              <summary>¿Cómo crear tu base gratis en Firebase en 2 minutos?</summary>
+              <ol>
+                <li>Entrá a <strong>console.firebase.google.com</strong> y creá un proyecto (plan Spark gratuito).</li>
+                <li>Abrí <strong>Compilación → Realtime Database → Crear base de datos</strong>.</li>
+                <li>Copiá la URL que termina en <code>.firebaseio.com</code> y pegala arriba.</li>
+                <li>En la pestaña <strong>Reglas</strong>, habilitá lectura/escritura bajo <code>rooms</code> (evitá dejar toda la raíz abierta si guardás datos sensibles y usá un código de sala difícil de adivinar o token).</li>
+              </ol>
+            </details>
+
+            <div class="test-row">
+              <button id="btn-test-firebase" type="button" class="btn btn-secondary">Probar conexión</button>
+            </div>
+            <p id="firebase-test-status" class="form-hint" hidden aria-live="polite"></p>
+          </div>
+
+          <div class="modal-actions modal-actions-split">
+            <button id="btn-clear-local" type="button" class="btn btn-danger">Vaciar sala actual</button>
+            <button id="btn-save-settings" type="submit" class="btn btn-primary">Guardar configuración</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script src="storage.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
